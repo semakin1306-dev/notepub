@@ -43,14 +43,35 @@ func main() {
 	os.Exit(code)
 }
 
+// commandArgs возвращает аргументы без имени программы.
+//
+// Обычно это просто os.Args[1:]. Но Termux на Android запускает бинарник,
+// собранный с GOOS=android, явно через системный загрузчик — примерно так:
+//
+//	linker64 /path/to/notepub build --config …
+//
+// и путь к программе попадает в argv дважды. Тогда подкомандой оказывается
+// собственный путь, и notepub отвечает «unknown command».
+//
+// Признак — совпадение argv[0] и argv[1]. Проверять через os.Executable()
+// бесполезно: в этом режиме она возвращает загрузчик, а не программу.
+func commandArgs() []string {
+	args := os.Args[1:]
+	if len(args) > 0 && args[0] == os.Args[0] {
+		return args[1:]
+	}
+	return args
+}
+
 func run() int {
-	if len(os.Args) < 2 {
+	argv := commandArgs()
+	if len(argv) < 1 {
 		err := usageError("missing command", usageWriter)
 		printError(err)
 		return codeFromErr(err)
 	}
-	cmd := os.Args[1]
-	args := os.Args[2:]
+	cmd := argv[0]
+	args := argv[1:]
 
 	if cmd == "-h" || cmd == "--help" || cmd == "help" {
 		helpCmd(args)
