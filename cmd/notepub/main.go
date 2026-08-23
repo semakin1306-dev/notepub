@@ -53,14 +53,32 @@ func main() {
 // и путь к программе попадает в argv дважды. Тогда подкомандой оказывается
 // собственный путь, и notepub отвечает «unknown command».
 //
-// Признак — совпадение argv[0] и argv[1]. Проверять через os.Executable()
-// бесполезно: в этом режиме она возвращает загрузчик, а не программу.
+// Признак — argv[1] указывает на тот же файл, что и argv[0]. Сравнивать
+// строки мало: запуск через «./notepub» даёт относительный argv[0] и
+// абсолютный argv[1], и текстовое сравнение промахивается. Проверять через
+// os.Executable() тоже бесполезно — в этом режиме она возвращает загрузчик.
 func commandArgs() []string {
 	args := os.Args[1:]
-	if len(args) > 0 && args[0] == os.Args[0] {
+	if len(args) > 0 && sameProgram(os.Args[0], args[0]) {
 		return args[1:]
 	}
 	return args
+}
+
+// sameProgram сообщает, что два пути ведут к одному файлу.
+func sameProgram(a, b string) bool {
+	if a == b {
+		return true
+	}
+	ai, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	bi, err := os.Stat(b)
+	if err != nil {
+		return false
+	}
+	return os.SameFile(ai, bi)
 }
 
 func run() int {
